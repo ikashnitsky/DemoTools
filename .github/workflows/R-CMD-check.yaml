@@ -74,12 +74,19 @@ jobs:
       # To make things simple, only run code coverage on Linux.
       - name: Test coverage
         if: runner.os == 'Linux'
-        run: covr::codecov()
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: |
+          if (nzchar(Sys.getenv("CODECOV_TOKEN"))) {
+            covr::codecov()
+          } else {
+            message("Skipping Codecov upload: CODECOV_TOKEN secret is not set.")
+          }
         shell: Rscript {0}
 
-      # Limit pkgdown deployment to one OS.
+      # Limit pkgdown deployment to one OS and non-PR/non-schedule pushes.
       - name: Deploy package website to pkgdown
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && github.event_name == 'push'
         run: pkgdown::deploy_to_branch(new_process = FALSE)
         shell: Rscript {0}
 
